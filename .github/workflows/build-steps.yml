@@ -10,25 +10,11 @@ on:
         required: true
         type: string
     secrets:
-      AZURE_TENANT_ID:
-        required: true
-      AZURE_CLIENT_ID:
-        required: true
-      AZURE_CLIENT_SECRET:
-        required: true
-      AZURE_SIGNING_ENDPOINT:
-        required: true
-      AZURE_SIGNING_ACCOUNT:
-        required: true
-      AZURE_SIGNING_CERTIFICATE_NAME:
+      BREATHE_DEPLOY_KEY:
         required: true
 
 permissions:
   contents: read
-
-env:
-  WINSPARKLE_ED_KEY: ${{ vars.WINSPARKLE_ED_KEY }}
-  WINSPARKLE_AUTHENTICODE_ORG: ${{ vars.WINSPARKLE_AUTHENTICODE_ORG }}
 
 jobs:
   build-1:
@@ -187,14 +173,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+          ssh-key: ${{ secrets.BREATHE_DEPLOY_KEY }}
       - uses: ./.github/actions/prepare-environment
       - uses: ./.github/actions/package
         id: package
         with:
           arch: ${{ inputs.arch }}
-          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
-          azure-signing-endpoint: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
-          azure-signing-account: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
-          azure-signing-certificate-name: ${{ secrets.AZURE_SIGNING_CERTIFICATE_NAME }}

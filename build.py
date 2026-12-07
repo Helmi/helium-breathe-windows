@@ -358,7 +358,7 @@ def main():
     ninja_commandline = [sys.executable, 'third_party\\depot_tools\\autoninja.py']
     if args.thread_count is not None:
         ninja_commandline.append('-j')
-        ninja_commandline.append(args.thread_count)
+        ninja_commandline.append(str(args.thread_count))
     ninja_commandline.append('-C')
     ninja_commandline.append('out\\Default')
 

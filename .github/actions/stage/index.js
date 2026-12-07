@@ -55,7 +55,7 @@ async function run() {
             }
             try {
                 await artifact.uploadArtifact(finalArtifactName, packageList,
-                    finalDirectory, { retentionDays: 4, compressionLevel: 0 });
+                    finalDirectory, { retentionDays: 7, compressionLevel: 0 });
                 break;
             } catch (e) {
                 console.error(`Upload artifact failed: ${e}`);
@@ -108,7 +108,7 @@ async function run() {
             }
             try {
                 await artifact.uploadArtifact(artifactName, ['C:\\helium-windows\\artifacts.zip'],
-                    'C:\\helium-windows', { retentionDays: 4, compressionLevel: 0 });
+                    'C:\\helium-windows', { retentionDays: 1, compressionLevel: 0 });
                 break;
             } catch (e) {
                 console.error(`Upload artifact failed: ${e}`);
