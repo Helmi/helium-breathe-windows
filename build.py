@@ -169,6 +169,8 @@ def main():
         '--dev',
         action='store_true'
     )
+    parser.add_argument('--configure-only', action='store_true',
+                        help='Prepare sources and GN without compiling')
     args = parser.parse_args()
     if args.tarball is None:
         args.tarball = not args.arm
@@ -352,6 +354,9 @@ def main():
         # Run gn gen
         _run_build_process(
             'buildtools\\win\\gn.exe', 'gen', 'out\\Default', '--fail-on-unused-args')
+
+    if args.configure_only:
+        return
 
     # Ninja commandline
     os.environ.setdefault('SISO_PATH', str(source_tree / 'third_party/siso/cipd/siso.exe'))

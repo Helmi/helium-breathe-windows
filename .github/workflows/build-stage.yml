@@ -35,6 +35,15 @@ jobs:
           submodules: recursive
           ssh-key: ${{ secrets.BREATHE_DEPLOY_KEY }}
       - uses: ./.github/actions/prepare-environment
+      - name: Apply patches and configure GN
+        if: ${{ !inputs.from-artifact }}
+        shell: pwsh
+        working-directory: C:\helium-windows
+        run: |
+          python -m pip install requests Pillow
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python build.py --ci $env:HELIUM_JOB_STARTED_AT --configure-only
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: ./.github/actions/stage
         id: stage
         with:
