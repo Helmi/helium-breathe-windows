@@ -3,13 +3,13 @@
 ; the terms of the GPL-3.0 license that can be found in the LICENSE file.
 ;
 ; NSIS installer script for Helium browser.
-; Wraps setup.exe + helium.7z with a GUI.
+; Wraps setup.exe + helium-breathe.7z with a GUI.
 ;
 ; Required defines (passed via makensis -D):
 ;   VERSION    - Helium version string (e.g., 0.10.4.1)
 ;   ARCH       - Target architecture (x64 or arm64)
 ;   SETUP_EXE  - Path to setup.exe
-;   HELIUM_7Z  - Path to helium.7z
+;   HELIUM_7Z  - Path to helium-breathe.7z
 ;   ICON_FILE  - Path to helium .ico file
 ;   OUTPUT_FILE - Output installer .exe path
 ;   LICENSE_FILE - Path to LICENSE file
@@ -22,10 +22,10 @@
 !include "FileFunc.nsh"
 
 ; --- Product Information ---
-!define PRODUCT_NAME "Helium"
-!define PRODUCT_PUBLISHER "imput"
-!define PRODUCT_COMPANY_PATH "imput"
-!define PRODUCT_GUID "{FB68A146-637A-48C2-A0C4-1565DE45FEBD}"
+!define PRODUCT_NAME "Helium Breathe"
+!define PRODUCT_PUBLISHER "Helmi"
+!define PRODUCT_COMPANY_PATH "Helmi"
+!define PRODUCT_GUID "{03CC65C8-589D-4A2C-95F0-D99B7D65D193}"
 
 ; --- Installer Configuration ---
 Name "${PRODUCT_NAME} ${VERSION}"
@@ -200,13 +200,13 @@ Section "Install" SecInstall
   StrCpy $InstallFailed ""
 
   ; Extract setup files to temp directory
-  SetOutPath "$TEMP\helium_install"
+  SetOutPath "$TEMP\helium_breathe_install"
   DetailPrint "Extracting installation files..."
   File "${SETUP_EXE}"
-  File /oname=helium.7z "${HELIUM_7Z}"
+  File /oname=helium-breathe.7z "${HELIUM_7Z}"
 
   ; Build setup.exe command line
-  StrCpy $0 '"$TEMP\helium_install\setup.exe" --install-archive="$TEMP\helium_install\helium.7z" --do-not-launch-chrome'
+  StrCpy $0 '"$TEMP\helium_breathe_install\setup.exe" --install-archive="$TEMP\helium_breathe_install\helium-breathe.7z" --do-not-launch-chrome'
 
   ${If} $InstallType == "system"
     StrCpy $0 '$0 --system-level'
@@ -311,9 +311,9 @@ Section "Install" SecInstall
 
   ; Clean up extracted files
   DetailPrint "Cleaning up..."
-  Delete "$TEMP\helium_install\setup.exe"
-  Delete "$TEMP\helium_install\helium.7z"
-  RMDir "$TEMP\helium_install"
+  Delete "$TEMP\helium_breathe_install\setup.exe"
+  Delete "$TEMP\helium_breathe_install\helium-breathe.7z"
+  RMDir "$TEMP\helium_breathe_install"
 
   ; Abort if installation failed (prevents finish page from showing success)
   ${If} $InstallFailed == "1"
