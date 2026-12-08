@@ -6,6 +6,12 @@ const glob = require('@actions/glob');
 
 const path = require('path');
 const os = require('os');
+const fs = require('fs/promises');
+
+const buildRoot = process.env.HELIUM_BUILD_ROOT;
+if (!buildRoot) throw new Error('HELIUM_BUILD_ROOT is not set');
+const buildDirectory = path.join(buildRoot, 'build');
+const archivePath = path.join(buildRoot, 'artifacts.zip');
 
 async function run() {
     const started_at = Number(process.env.HELIUM_JOB_STARTED_AT) || Math.floor(Date.now() / 1000);
@@ -22,10 +28,10 @@ async function run() {
     const artifactName = arm ? 'build-artifact-arm64' : 'build-artifact-x86_64';
     if (from_artifact && !upload_final) {
         const artifactInfo = await artifact.getArtifact(artifactName);
-        await artifact.downloadArtifact(artifactInfo.artifact.id, {path: 'C:\\helium-windows\\build'});
-        await exec.exec('7z', ['x', 'C:\\helium-windows\\build\\artifacts.zip',
-            '-oC:\\helium-windows\\build', '-y']);
-        await io.rmRF('C:\\helium-windows\\build\\artifacts.zip');
+        await artifact.downloadArtifact(artifactInfo.artifact.id, {path: buildDirectory});
+        await exec.exec('7z', ['x', path.join(buildDirectory, 'artifacts.zip'),
+            `-o${buildDirectory}`, '-y']);
+        await io.rmRF(path.join(buildDirectory, 'artifacts.zip'));
     }
 
     const args = ['build.py', '--ci', String(started_at)]
@@ -79,11 +85,11 @@ async function run() {
     }
 
     await exec.exec('python', ['-m', 'pip', 'install', 'requests', 'Pillow'], {
-        cwd: 'C:\\helium-windows',
+        cwd: buildRoot,
         ignoreReturnCode: true
     });
     const retCode = await exec.exec('python', args, {
-        cwd: 'C:\\helium-windows',
+        cwd: buildRoot,
         ignoreReturnCode: true
     });
 
@@ -98,8 +104,17 @@ async function run() {
     core.setOutput('package_here', package_here);
 
     if (!package_here && core.getBooleanInput('save_artifact')) {
-        await exec.exec('7z', ['a', '-tzip', 'C:\\helium-windows\\artifacts.zip',
-            'C:\\helium-windows\\build\\src', '-mx=3', '-mtc=on'], {ignoreReturnCode: true});
+        await io.rmRF(path.join(buildDirectory, 'download_cache'));
+        await io.rmRF(archivePath);
+        await exec.exec('pwsh', ['-NoProfile', '-Command',
+            'Get-PSDrive C,D -ErrorAction SilentlyContinue | Select-Object Name, Used, Free']);
+        await exec.exec('7z', ['a', '-tzip', archivePath,
+            path.join(buildDirectory, 'src'), '-mx=3', '-mtc=on']);
+        const archive = await fs.stat(archivePath);
+        if (!archive.isFile() || archive.size === 0) {
+            throw new Error('Build archive is missing or empty');
+        }
+        console.log(`Build archive: ${archive.size} bytes`);
         for (let i = 0; i < 5; ++i) {
             try {
                 await artifact.deleteArtifact(artifactName);
@@ -107,11 +122,12 @@ async function run() {
                 // ignored
             }
             try {
-                await artifact.uploadArtifact(artifactName, ['C:\\helium-windows\\artifacts.zip'],
-                    'C:\\helium-windows', { retentionDays: 1, compressionLevel: 0 });
+                await artifact.uploadArtifact(artifactName, [archivePath],
+                    buildRoot, { retentionDays: 1, compressionLevel: 0 });
                 break;
             } catch (e) {
                 console.error(`Upload artifact failed: ${e}`);
+                if (i === 4) throw e;
                 // Wait 10 seconds between the attempts
                 await new Promise(r => setTimeout(r, 10000));
             }
@@ -119,4 +135,4 @@ async function run() {
     }
 }
 
-run().catch(err => core.setFailed(err.message));
+run().catch(err => core.setFailed(err.message || String(err)));

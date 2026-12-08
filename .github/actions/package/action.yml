@@ -29,7 +29,7 @@ runs:
 
     - name: Package unsigned binaries
       shell: pwsh
-      working-directory: C:\helium-windows
+      working-directory: ${{ env.HELIUM_BUILD_ROOT }}
       run: |
         python package.py --output-dir build/packages
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -39,6 +39,6 @@ runs:
       uses: ./.github/actions/stage
       with:
         upload_final: true
-        final_directory: C:\helium-windows\build\packages
+        final_directory: ${{ env.HELIUM_BUILD_ROOT }}\build\packages
         arm: ${{ inputs.arch == 'arm64' }}
         from_artifact: false

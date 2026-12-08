@@ -220,6 +220,9 @@ def main():
             parser.exit(1)
         get_logger().info('Unpacking downloads...')
         downloads.unpack_downloads(download_info, downloads_cache, None, source_tree, extractors)
+        if args.ci:
+            # Resume artifacts contain the unpacked tree, not the source archives.
+            shutil.rmtree(downloads_cache)
 
         prune_binaries.prune_dirs(source_tree, False, None, keep_build_dependencies=True)
         pruning_list = _ROOT_DIR / 'helium-chromium' / 'pruning.list'

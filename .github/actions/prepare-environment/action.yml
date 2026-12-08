@@ -6,6 +6,40 @@ runs:
     - name: Record job start
       shell: pwsh
       run: '"HELIUM_JOB_STARTED_AT=$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())" >> $env:GITHUB_ENV'
+    - name: Free runner disk space and select build drive
+      shell: pwsh
+      run: |
+        Get-PSDrive C,D -ErrorAction SilentlyContinue | Select-Object Name, Used, Free
+        if ($env:RUNNER_ENVIRONMENT -eq 'github-hosted') {
+          $unused = @(
+            $env:ANDROID_HOME, $env:ANDROID_SDK_ROOT,
+            'C:\Android', 'C:\Program Files\dotnet', 'C:\Program Files (x86)\dotnet',
+            'C:\ghcup', 'C:\tools\ghc', 'C:\tools\julia', 'C:\Miniconda',
+            'C:\ProgramData\chocolatey\lib\ghc',
+            'C:\ProgramData\chocolatey\lib\julia',
+            'C:\ProgramData\chocolatey\lib\Miniconda3'
+          )
+          foreach ($tool in @('CodeQL', 'Java_Temurin-Hotspot_jdk', 'go', 'Ruby', 'PyPy', 'Julia', 'Miniconda3', 'ghc')) {
+            $unused += Join-Path $env:RUNNER_TOOL_CACHE $tool
+          }
+          foreach ($directory in ($unused | Where-Object { $_ } | Select-Object -Unique)) {
+            if (Test-Path $directory) {
+              Write-Host "Removing unused toolchain: $directory"
+              Remove-Item $directory -Recurse -Force -ErrorAction Continue
+            }
+          }
+          if (Get-Command docker -ErrorAction SilentlyContinue) {
+            docker system prune --all --force --volumes
+            # Docker may be unavailable on this image; cleanup is best effort.
+            $global:LASTEXITCODE = 0
+          }
+        }
+        $drives = @(Get-PSDrive C,D -ErrorAction SilentlyContinue)
+        $drives | Select-Object Name, Used, Free
+        $drive = $drives | Sort-Object Free -Descending | Select-Object -First 1
+        $buildRoot = "$($drive.Name):\helium-windows"
+        Write-Host "Build directory: $buildRoot"
+        "HELIUM_BUILD_ROOT=$buildRoot" >> $env:GITHUB_ENV
     - name: Set up Python 3.12
       uses: actions/setup-python@v5
       with:
@@ -19,7 +53,7 @@ runs:
         if ($installer.ExitCode -notin @(0, 3010)) { throw "Windows SDK installation failed: $($installer.ExitCode)" }
     - name: Init
       shell: pwsh
-      run: Copy-Item -Path . -Destination "C:\helium-windows" -Recurse
+      run: Copy-Item -Path . -Destination $env:HELIUM_BUILD_ROOT -Recurse
     - name: Set up Node.js 24
       uses: actions/setup-node@v4
       with:

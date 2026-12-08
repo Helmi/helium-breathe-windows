@@ -38,7 +38,7 @@ jobs:
       - name: Apply patches and configure GN
         if: ${{ !inputs.from-artifact }}
         shell: pwsh
-        working-directory: C:\helium-windows
+        working-directory: ${{ env.HELIUM_BUILD_ROOT }}
         run: |
           python -m pip install requests Pillow
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
