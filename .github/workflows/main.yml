@@ -18,4 +18,4 @@ jobs:
     with:
       arch: x86_64
       runs-on: windows-2025
-      stage_minutes: ${{ inputs.stage_minutes }}
+      stage_minutes: ${{ fromJSON(inputs.stage_minutes) }}
