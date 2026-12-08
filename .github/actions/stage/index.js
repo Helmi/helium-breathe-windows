@@ -108,8 +108,14 @@ async function run() {
         await io.rmRF(archivePath);
         await exec.exec('pwsh', ['-NoProfile', '-Command',
             'Get-PSDrive C,D -ErrorAction SilentlyContinue | Select-Object Name, Used, Free']);
-        await exec.exec('7z', ['a', '-tzip', archivePath,
-            path.join(buildDirectory, 'src'), '-mx=3', '-mtc=on']);
+        // 7z exits with 1 for non-fatal warnings (unreadable test dirs, dangling
+        // links in the tree); only 2 and above mean the archive is unusable.
+        const zipCode = await exec.exec('7z', ['a', '-tzip', archivePath,
+            path.join(buildDirectory, 'src'), '-mx=3', '-mtc=on'],
+            {ignoreReturnCode: true});
+        if (zipCode > 1) {
+            throw new Error(`7z failed with exit code ${zipCode}`);
+        }
         const archive = await fs.stat(archivePath);
         if (!archive.isFile() || archive.size === 0) {
             throw new Error('Build archive is missing or empty');
