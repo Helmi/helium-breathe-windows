@@ -1,6 +1,9 @@
 name: 'Stage'
 description: 'Stage build'
 inputs:
+  stage_minutes:
+    description: Compile minutes per stage (0 keeps the normal budget)
+    default: '0'
   from_artifact:
     description: If a previous stage already uploaded build artifacts, the stage will resume building
     required: true

@@ -91,14 +91,15 @@ def _run_build_process_timeout(*args, timeout):
             if proc.returncode != 0:
                 raise RuntimeError('Build failed!')
         except subprocess.TimeoutExpired:
-            print('Sending keyboard interrupt')
-            for _ in range(3):
-                ctypes.windll.kernel32.GenerateConsoleCtrlEvent(1, proc.pid)
-                time.sleep(1)
+            # A second interrupt makes Siso exit before persisting its state.
+            print('Sending one CTRL_BREAK; waiting for Siso checkpoint', flush=True)
+            if not ctypes.windll.kernel32.GenerateConsoleCtrlEvent(1, proc.pid):
+                raise ctypes.WinError()
             try:
-                proc.wait(10)
-            except:
+                proc.wait(7 * 60)
+            except subprocess.TimeoutExpired:
                 proc.kill()
+                raise RuntimeError('Build did not stop gracefully; refusing checkpoint')
             sys.exit(42)
 
 
@@ -169,9 +170,13 @@ def main():
         '--dev',
         action='store_true'
     )
+    parser.add_argument('--stage-minutes', type=int, default=0,
+                        help='Compile minutes per CI stage (0 keeps the normal budget)')
     parser.add_argument('--configure-only', action='store_true',
                         help='Prepare sources and GN without compiling')
     args = parser.parse_args()
+    if args.stage_minutes < 0:
+        parser.error('--stage-minutes must be nonnegative')
     if args.tarball is None:
         args.tarball = not args.arm
     if args.tarball and args.arm:
@@ -379,6 +384,10 @@ def main():
         max_time = 5.5 * 60 * 60
         secs_spent = int(time.time()) - args.ci
         timeout = int(max_time - secs_spent)
+        if args.stage_minutes:
+            timeout = min(timeout, args.stage_minutes * 60)
+        if timeout <= 0:
+            raise RuntimeError('No compile time left in this job')
         print(f"{timeout} seconds left for build")
 
         _run_build_process_timeout(*ninja_commandline, timeout=timeout)

@@ -3,6 +3,10 @@ name: Build Windows packages
 on:
   workflow_call:
     inputs:
+      stage_minutes:
+        required: false
+        type: number
+        default: 0
       arch:
         required: true
         type: string
@@ -23,6 +27,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       runs-on: ${{ inputs.runs-on }}
+      stage_minutes: ${{ inputs.stage_minutes }}
       from-artifact: false
 
   build-2:
@@ -33,6 +38,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       runs-on: ${{ inputs.runs-on }}
+      stage_minutes: ${{ inputs.stage_minutes }}
       from-artifact: true
 
   build-3:
@@ -43,6 +49,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       runs-on: ${{ inputs.runs-on }}
+      stage_minutes: ${{ inputs.stage_minutes }}
       from-artifact: true
 
   build-4:
@@ -53,6 +60,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       runs-on: ${{ inputs.runs-on }}
+      stage_minutes: ${{ inputs.stage_minutes }}
       from-artifact: true
 
   build-5:
@@ -63,6 +71,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       runs-on: ${{ inputs.runs-on }}
+      stage_minutes: ${{ inputs.stage_minutes }}
       from-artifact: true
 
   build-6:
@@ -73,6 +82,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       runs-on: ${{ inputs.runs-on }}
+      stage_minutes: ${{ inputs.stage_minutes }}
       from-artifact: true
 
   build-7:
@@ -83,6 +93,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       runs-on: ${{ inputs.runs-on }}
+      stage_minutes: ${{ inputs.stage_minutes }}
       from-artifact: true
 
   build-8:
@@ -93,6 +104,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       runs-on: ${{ inputs.runs-on }}
+      stage_minutes: ${{ inputs.stage_minutes }}
       from-artifact: true
 
   build-9:
@@ -103,6 +115,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       runs-on: ${{ inputs.runs-on }}
+      stage_minutes: ${{ inputs.stage_minutes }}
       from-artifact: true
 
   build-10:
@@ -113,6 +126,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       runs-on: ${{ inputs.runs-on }}
+      stage_minutes: ${{ inputs.stage_minutes }}
       from-artifact: true
 
   build-11:
@@ -123,6 +137,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       runs-on: ${{ inputs.runs-on }}
+      stage_minutes: ${{ inputs.stage_minutes }}
       from-artifact: true
 
   build-12:
@@ -133,6 +148,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       runs-on: ${{ inputs.runs-on }}
+      stage_minutes: ${{ inputs.stage_minutes }}
       from-artifact: true
 
   build-13:
@@ -143,6 +159,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       runs-on: ${{ inputs.runs-on }}
+      stage_minutes: ${{ inputs.stage_minutes }}
       from-artifact: true
 
   build-14:
@@ -153,6 +170,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       runs-on: ${{ inputs.runs-on }}
+      stage_minutes: ${{ inputs.stage_minutes }}
       from-artifact: true
 
   build-15:
@@ -163,6 +181,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       runs-on: ${{ inputs.runs-on }}
+      stage_minutes: ${{ inputs.stage_minutes }}
       from-artifact: true
 
   package:

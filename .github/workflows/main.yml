@@ -1,6 +1,11 @@
 name: Build Breathe Windows test packages
 on:
   workflow_dispatch:
+    inputs:
+      stage_minutes:
+        description: Compile minutes per stage (0 keeps the normal budget)
+        type: number
+        default: 0
 
 permissions:
   contents: read
@@ -13,3 +18,4 @@ jobs:
     with:
       arch: x86_64
       runs-on: windows-2025
+      stage_minutes: ${{ inputs.stage_minutes }}

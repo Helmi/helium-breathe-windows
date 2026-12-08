@@ -34,7 +34,8 @@ async function run() {
         await io.rmRF(path.join(buildDirectory, 'artifacts.zip'));
     }
 
-    const args = ['build.py', '--ci', String(started_at)]
+    const args = ['build.py', '--ci', String(started_at),
+        '--stage-minutes', core.getInput('stage_minutes') || '0']
     if (process.env.HELIUM_BUILD_JOBS) {
         args.push('-j', process.env.HELIUM_BUILD_JOBS);
     } else if (process.env.RUNNER_ENVIRONMENT === 'github-hosted') {
@@ -104,6 +105,14 @@ async function run() {
     core.setOutput('package_here', package_here);
 
     if (!package_here && core.getBooleanInput('save_artifact')) {
+        // A graceful Siso shutdown must leave both checkpoint databases.
+        for (const name of ['.siso_fs_state', '.siso_deps']) {
+            const state = await fs.stat(path.join(buildDirectory, 'src', 'out', 'Default', name));
+            if (!state.isFile() || state.size === 0) {
+                throw new Error(`Missing Siso checkpoint: ${name}`);
+            }
+            console.log(`Siso checkpoint ${name}: ${state.size} bytes`);
+        }
         await io.rmRF(path.join(buildDirectory, 'download_cache'));
         await io.rmRF(archivePath);
         await exec.exec('pwsh', ['-NoProfile', '-Command',

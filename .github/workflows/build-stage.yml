@@ -2,6 +2,10 @@ name: Build Windows stage
 on:
   workflow_call:
     inputs:
+      stage_minutes:
+        required: false
+        type: number
+        default: 0
       arch:
         required: true
         type: string
@@ -50,6 +54,7 @@ jobs:
           arm: ${{ inputs.arch == 'arm64' }}
           from_artifact: ${{ inputs.from-artifact }}
           package_here: true
+          stage_minutes: ${{ inputs.stage_minutes }}
       - uses: ./.github/actions/package
         id: package
         if: steps.stage.outputs.package_here == 'true'
