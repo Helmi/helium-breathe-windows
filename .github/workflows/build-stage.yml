@@ -26,7 +26,9 @@ on:
 permissions:
   contents: read
 env:
-  HELIUM_BUILD_JOBS: 4
+  # One core stays free for the runner agent; at 4 jobs a hosted runner lost
+  # its server connection mid-build.
+  HELIUM_BUILD_JOBS: 3
 jobs:
   build:
     runs-on: ${{ inputs.runs-on }}

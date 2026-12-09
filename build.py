@@ -83,7 +83,8 @@ def _run_build_process_timeout(*args, timeout):
     cmd_input.append('set DEPOT_TOOLS_WIN_TOOLCHAIN=0')
     cmd_input.append(' '.join(map('"{}"'.format, args)))
     cmd_input.append('exit\n')
-    with subprocess.Popen(('cmd.exe', '/k'), encoding=ENCODING, stdin=subprocess.PIPE, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP) as proc:
+    with subprocess.Popen(('cmd.exe', '/k'), encoding=ENCODING, stdin=subprocess.PIPE, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP |
+                          subprocess.BELOW_NORMAL_PRIORITY_CLASS) as proc:
         proc.stdin.write('\n'.join(cmd_input))
         proc.stdin.close()
         try:
