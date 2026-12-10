@@ -55,15 +55,23 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python build.py --ci $env:HELIUM_JOB_STARTED_AT --configure-only
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - uses: ./.github/actions/stage
+      - name: Restore build checkpoint
+        if: inputs.from-artifact
+        uses: ./.github/actions/stage
+        with:
+          arm: ${{ inputs.arch == 'arm64' }}
+          from_artifact: true
+          restore_only: true
+          resume_run_id: ${{ inputs.resume_run_id }}
+          github_token: ${{ github.token }}
+      - name: Compile and save checkpoint
+        uses: ./.github/actions/stage
         id: stage
         with:
           arm: ${{ inputs.arch == 'arm64' }}
-          from_artifact: ${{ inputs.from-artifact }}
+          from_artifact: false
           package_here: true
           stage_minutes: ${{ inputs.stage_minutes }}
-          resume_run_id: ${{ inputs.resume_run_id }}
-          github_token: ${{ github.token }}
       - uses: ./.github/actions/package
         id: package
         if: steps.stage.outputs.package_here == 'true'

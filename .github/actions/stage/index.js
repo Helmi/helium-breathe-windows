@@ -49,6 +49,8 @@ async function run() {
         await io.rmRF(path.join(buildDirectory, 'artifacts.zip'));
     }
 
+    if (core.getBooleanInput('restore_only')) return;
+
     const args = ['build.py', '--ci', String(started_at),
         '--stage-minutes', core.getInput('stage_minutes') || '0']
     if (process.env.HELIUM_BUILD_JOBS) {

@@ -10,6 +10,9 @@ inputs:
   stage_minutes:
     description: Compile minutes per stage (0 keeps the normal budget)
     default: '0'
+  restore_only:
+    description: Restore the checkpoint without compiling
+    default: false
   from_artifact:
     description: If a previous stage already uploaded build artifacts, the stage will resume building
     required: true
