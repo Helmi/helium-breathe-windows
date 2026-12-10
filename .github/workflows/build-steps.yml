@@ -3,6 +3,10 @@ name: Build Windows packages
 on:
   workflow_call:
     inputs:
+      resume_run_id:
+        required: false
+        type: string
+        default: ''
       stage_minutes:
         required: false
         type: number
@@ -19,6 +23,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build-1:
@@ -28,7 +33,8 @@ jobs:
       arch: ${{ inputs.arch }}
       runs-on: ${{ inputs.runs-on }}
       stage_minutes: ${{ inputs.stage_minutes }}
-      from-artifact: false
+      from-artifact: ${{ inputs.resume_run_id != '' }}
+      resume_run_id: ${{ inputs.resume_run_id }}
 
   build-2:
     needs: build-1

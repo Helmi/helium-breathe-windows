@@ -1,6 +1,12 @@
 name: 'Stage'
 description: 'Stage build'
 inputs:
+  resume_run_id:
+    description: Workflow run containing the initial checkpoint (empty uses this run)
+    default: ''
+  github_token:
+    description: Token with actions read permission for cross-run checkpoints
+    required: false
   stage_minutes:
     description: Compile minutes per stage (0 keeps the normal budget)
     default: '0'

@@ -382,7 +382,8 @@ def main():
 
     # Run ninja
     if args.ci:
-        max_time = 5.5 * 60 * 60
+        # Reserve one hour for graceful shutdown, archiving, and upload.
+        max_time = 5 * 60 * 60
         secs_spent = int(time.time()) - args.ci
         timeout = int(max_time - secs_spent)
         if args.stage_minutes:

@@ -2,6 +2,10 @@ name: Build Breathe Windows test packages
 on:
   workflow_dispatch:
     inputs:
+      resume_run_id:
+        description: Resume the build checkpoint from a previous workflow run
+        type: string
+        default: ''
       stage_minutes:
         description: Compile minutes per stage (0 keeps the normal budget)
         type: number
@@ -9,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build:
@@ -19,3 +24,4 @@ jobs:
       arch: x86_64
       runs-on: windows-2025
       stage_minutes: ${{ fromJSON(inputs.stage_minutes) }}
+      resume_run_id: ${{ inputs.resume_run_id }}

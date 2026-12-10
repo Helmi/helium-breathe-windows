@@ -27,8 +27,23 @@ async function run() {
     const artifact = new DefaultArtifactClient();
     const artifactName = arm ? 'build-artifact-arm64' : 'build-artifact-x86_64';
     if (from_artifact && !upload_final) {
-        const artifactInfo = await artifact.getArtifact(artifactName);
-        await artifact.downloadArtifact(artifactInfo.artifact.id, {path: buildDirectory});
+        const resumeRunId = core.getInput('resume_run_id');
+        let findBy;
+        if (resumeRunId) {
+            if (!/^\d+$/.test(resumeRunId) || !Number.isSafeInteger(Number(resumeRunId))) {
+                throw new Error('resume_run_id must be a numeric workflow run ID');
+            }
+            const [repositoryOwner, repositoryName] = process.env.GITHUB_REPOSITORY.split('/');
+            findBy = {
+                token: core.getInput('github_token', {required: true}),
+                workflowRunId: Number(resumeRunId),
+                repositoryOwner,
+                repositoryName
+            };
+        }
+        const artifactInfo = await artifact.getArtifact(artifactName, {findBy});
+        console.log(`Restoring ${artifactName} (${artifactInfo.artifact.id}) from run ${resumeRunId || process.env.GITHUB_RUN_ID}`);
+        await artifact.downloadArtifact(artifactInfo.artifact.id, {path: buildDirectory, findBy});
         await exec.exec('7z', ['x', path.join(buildDirectory, 'artifacts.zip'),
             `-o${buildDirectory}`, '-y']);
         await io.rmRF(path.join(buildDirectory, 'artifacts.zip'));
@@ -138,7 +153,7 @@ async function run() {
             }
             try {
                 await artifact.uploadArtifact(artifactName, [archivePath],
-                    buildRoot, { retentionDays: 1, compressionLevel: 0 });
+                    buildRoot, { retentionDays: 2, compressionLevel: 0 });
                 break;
             } catch (e) {
                 console.error(`Upload artifact failed: ${e}`);

@@ -36,10 +36,26 @@ runs:
         }
         $drives = @(Get-PSDrive C,D -ErrorAction SilentlyContinue)
         $drives | Select-Object Name, Used, Free
-        $drive = $drives | Sort-Object Free -Descending | Select-Object -First 1
+        # Keep checkpoint absolute paths stable, even after pagefile allocation.
+        $drive = $drives | Where-Object Name -eq 'D' | Select-Object -First 1
+        if (!$drive) { $drive = $drives | Sort-Object Free -Descending | Select-Object -First 1 }
+        "HELIUM_BUILD_DRIVE=$($drive.Name):" >> $env:GITHUB_ENV
         $buildRoot = "$($drive.Name):\helium-windows"
         Write-Host "Build directory: $buildRoot"
         "HELIUM_BUILD_ROOT=$buildRoot" >> $env:GITHUB_ENV
+    - name: Configure 32 GiB pagefile
+      uses: al-cheb/configure-pagefile-action@b158448acc98bbaeed7513afc5c84229405b33ad # master
+      with:
+        minimum-size: 32GB
+        maximum-size: 32GB
+        disk-root: ${{ env.HELIUM_BUILD_DRIVE }}
+    - name: Verify active pagefile
+      shell: pwsh
+      run: |
+        $pages = @(Get-CimInstance Win32_PageFileUsage)
+        $pages | Format-Table Name, AllocatedBaseSize, CurrentUsage, PeakUsage
+        $page = $pages | Where-Object { $_.Name -eq "$env:HELIUM_BUILD_DRIVE\pagefile.sys" }
+        if (!$page -or $page.AllocatedBaseSize -lt 32768) { throw '32 GiB pagefile is not active' }
     - name: Set up Python 3.12
       uses: actions/setup-python@v5
       with:
