@@ -20,6 +20,8 @@ on:
     secrets:
       BREATHE_DEPLOY_KEY:
         required: true
+      EVS_PASSWD:
+        required: false
 
 permissions:
   contents: read
