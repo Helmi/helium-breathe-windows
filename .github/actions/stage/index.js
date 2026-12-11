@@ -106,10 +106,55 @@ async function run() {
         cwd: buildRoot,
         ignoreReturnCode: true
     });
-    const retCode = await exec.exec('python', args, {
-        cwd: buildRoot,
-        ignoreReturnCode: true
-    });
+    const healthPath = path.join(buildRoot, 'runner-health.log');
+    let healthSample;
+    function sampleHealth() {
+        if (healthSample) return healthSample;
+        healthSample = (async () => {
+            try {
+                const {stdout} = await exec.getExecOutput('pwsh', ['-NoProfile', '-Command',
+                    "$c = (Get-Counter '\\Memory\\Available MBytes', '\\Memory\\Committed Bytes', '\\Memory\\Commit Limit', '\\System\\Processor Queue Length' -ErrorAction Stop).CounterSamples; " +
+                    '"{0:o} available_mb={1:F0} committed_bytes={2:F0} commit_limit_bytes={3:F0} cpu_queue={4:F0}" -f [DateTime]::UtcNow, $c[0].CookedValue, $c[1].CookedValue, $c[2].CookedValue, $c[3].CookedValue'
+                ], {silent: true});
+                const line = stdout.trim();
+                await fs.appendFile(healthPath, line + '\n');
+                console.log(`Runner health: ${line}`);
+            } catch (e) {
+                console.log(`Runner health sample unavailable: ${e.message}`);
+            }
+        })().finally(() => { healthSample = undefined; });
+        return healthSample;
+    }
+    await sampleHealth();
+    const healthTimer = setInterval(sampleHealth, 5 * 60 * 1000);
+    let retCode;
+    try {
+        retCode = await exec.exec('python', args, {
+            cwd: buildRoot,
+            ignoreReturnCode: true
+        });
+    } finally {
+        clearInterval(healthTimer);
+        if (healthSample) await healthSample;
+        if (retCode !== 0) {
+            // Best effort: diagnostics must not prevent a resumable checkpoint.
+            try {
+                const globber = await glob.create([
+                    healthPath,
+                    path.join(buildDirectory, 'src/out/Default/siso_output*'),
+                    path.join(buildDirectory, 'src/out/Default/siso_output/**'),
+                    path.join(buildDirectory, 'src/out/Default/siso.INFO*')
+                ].join('\n'), {matchDirectories: false});
+                const logs = await globber.glob();
+                if (logs.length) {
+                    await artifact.uploadArtifact(`runner-diagnostics-${Date.now()}`,
+                        logs, buildRoot, {retentionDays: 2, compressionLevel: 6});
+                }
+            } catch (e) {
+                console.log(`Could not upload runner diagnostics: ${e.message}`);
+            }
+        }
+    }
 
     if (retCode > 0 && retCode !== 42) {
         throw `Unexpected return code: ${retCode}`

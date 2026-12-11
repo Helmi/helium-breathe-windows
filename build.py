@@ -20,8 +20,9 @@ from scripts import DOWNLOAD_CACHE, OUT_DIR, SOURCE_TREE, gn, remoteexec, source
 from scripts.toolchain import make_tmp_paths
 from _common import USE_REGISTRY, ExtractorEnum
 
-# CI jobs are stopped after 6 hours. Leave time to save the build tree.
-_CI_STAGE_SECONDS = 5 * 60 * 60
+# Stop 3.5 hours after job start (including setup/restore), leaving ample
+# headroom for the seven-minute shutdown and 15-20 minute checkpoint upload.
+_CI_STAGE_SECONDS = 210 * 60
 
 
 def parse_args():

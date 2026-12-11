@@ -9,8 +9,12 @@
 
 import ctypes
 import os
+import re
 import subprocess
 import sys
+import tempfile
+import threading
+import time
 from pathlib import Path
 
 from _common import ENCODING
@@ -50,6 +54,74 @@ def _interrupt(proc):
         raise RuntimeError('Build did not stop gracefully; refusing checkpoint')
 
 
+class _BuildOutput:
+    """Drain continuously; hide successful warnings, not failures or summaries."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.last_report = time.monotonic()
+        self.last_step = 0
+        self.current_step = 0
+        self.latest = 'Build is starting'
+
+    def report(self, line=None, step=None):
+        with self.lock:
+            if line is not None:
+                self.latest = line.rstrip()
+                self.current_step = step
+            now = time.monotonic()
+            if now - self.last_report >= 120 or (step is not None and
+                                                step - self.last_step >= 500):
+                print(self.latest, flush=True)
+                self.last_report = now
+                self.last_step = self.current_step
+
+    def drain(self, stream):
+        progress = re.compile(r'^\[(\d+)/\d+\] .*? [SF] ')
+        failure = re.compile(r'\bFAILED:|\b(?:fatal )?error(?::| [A-Z]+\d+:)',
+                             re.IGNORECASE)
+        # Warning blocks can be large. Spill them to disk rather than holding
+        # them in runner memory; replay the entire block if an error appears.
+        with tempfile.SpooledTemporaryFile(mode='w+', max_size=1024 * 1024,
+                                           encoding=ENCODING) as pending:
+            warning = False
+            failed = False
+
+            def flush_block():
+                if not warning:
+                    pending.seek(0)
+                    for saved in pending:
+                        print(saved, end='')
+                    sys.stdout.flush()
+                pending.seek(0)
+                pending.truncate()
+
+            for line in stream:
+                if failed:
+                    print(line, end='', flush=True)
+                    continue
+                if failure.search(line):
+                    warning = False
+                    flush_block()
+                    print(line, end='', flush=True)
+                    failed = True
+                    continue
+                match = progress.match(line)
+                if match:
+                    flush_block()
+                    warning = False
+                    self.report(line, int(match[1]))
+                else:
+                    warning = warning or 'warning:' in line.lower()
+                    pending.write(line)
+                    if warning and re.search(r'\d+ warnings? generated\.', line):
+                        flush_block()
+                        warning = False
+            # Preserve the final summary even after an unterminated warning block.
+            warning = False
+            flush_block()
+
+
 def run_build_process(*args, cwd=None, timeout=None):
     """
     Runs the command with the Visual Studio environment variables set.
@@ -69,13 +141,39 @@ def run_build_process(*args, cwd=None, timeout=None):
     flags = (subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.BELOW_NORMAL_PRIORITY_CLASS
              if timeout is not None else 0)
     with subprocess.Popen(('cmd.exe', '/k'), cwd=cwd, encoding=ENCODING,
-                          stdin=subprocess.PIPE, creationflags=flags) as proc:
+                          errors='replace', stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE if timeout is not None else None,
+                          stderr=subprocess.STDOUT if timeout is not None else None,
+                          creationflags=flags) as proc:
+        output = _BuildOutput() if timeout is not None else None
+        if output:
+            reader = threading.Thread(target=output.drain, args=(proc.stdout,), daemon=True)
+            reader.start()
         proc.stdin.write('\n'.join(cmd_input))
         proc.stdin.close()
+        interrupted = False
         try:
-            proc.wait(timeout)
-        except subprocess.TimeoutExpired:
-            _interrupt(proc)
+            if output:
+                deadline = time.monotonic() + timeout
+                while proc.poll() is None:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        _interrupt(proc)
+                        interrupted = True
+                        break
+                    try:
+                        proc.wait(min(120, remaining))
+                    except subprocess.TimeoutExpired:
+                        output.report()
+            else:
+                proc.wait()
+        except BaseException:
+            if proc.poll() is None:
+                proc.kill()
+            raise
+        if output:
+            reader.join()
+        if interrupted:
             sys.exit(42)
 
     if proc.returncode != 0:
